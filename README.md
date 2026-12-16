@@ -1,0 +1,86 @@
+# Lead Conversion Engine: GoHighLevel + AI demo
+
+An end-to-end, AI-powered lead management system for a med spa ("Solenne Aesthetics", a fictional brand), built on **GoHighLevel**:
+
+- **Speed to lead:** every new inquiry gets an SMS and email within seconds (target < 60 s)
+- **AI conversations** that qualify, check eligibility (safety screening) and **book appointments**
+- **Confirmations and reminders**, then **no-show recovery** with automatic rescheduling
+- **Lead reactivation** campaigns for cold leads
+- **CRM and pipeline management:** custom fields, tags and pipeline stages are updated automatically
+- A live **Control Room** that shows every step as it happens
+
+## What's in the box
+
+| Part | What it is |
+|---|---|
+| `/` | Landing page with the lead form (and the GHL chat widget in live mode) |
+| `/console` | **Control Room:** live leads, speed-to-lead timer, AI qualification, phone/email view, automation timeline, pipeline board, workflow map, KPIs, test-scenario launcher |
+| `/api/ghl/webhook` | Receives every GHL workflow webhook |
+| AI middleware | Claude (`claude-opus-5-5`) qualification + booking, with a deterministic fallback engine |
+| `docs/` | Step-by-step GHL build kit: setup, 8 workflows, AI config, message templates, demo script, deployment |
+| `scripts/` | `ghl:setup` creates the custom fields and tags; `ghl:check` verifies the sub-account |
+
+## Quick start (simulation, no accounts needed)
+
+```bash
+npm install
+npm run dev
+```
+
+Open http://localhost:3000/console → **Launch a test lead** → *Ideal client*. The full lifecycle (instant reply → qualification → booking → reminders → showed → won) plays out in about 90 seconds.
+
+To use Claude for the conversations: `ant auth login` (or set `ANTHROPIC_API_KEY` in `.env.local`). Without it, the built-in rules engine runs the same playbook.
+
+## Two modes
+
+| | Simulation | Live |
+|---|---|---|
+| Turns on when | default | `GHL_PRIVATE_TOKEN` + `GHL_LOCATION_ID` are set |
+| Workflows WF1–WF8 | emulated in-process (compressed time) | real GHL workflows |
+| Messages | phone/inbox mock in the console | real SMS / Live Chat / email through GHL |
+| AI | same engine | same engine, reading and writing GHL |
+
+The test scenarios always run simulated, even in live mode, so you can demo edge cases alongside a real lead.
+
+## Architecture
+
+```
+Lead sources ──► GoHighLevel ──(WF2 webhook on every reply)──► AI middleware (this app)
+(form, ads,        CRM · pipeline · calendar · WF1–WF8              │ extract → rules → score
+ chat, database)        ▲                                           │ reply / offer slots / book
+                        └──── custom fields + ai-* tags + API ◄─────┘
+```
+
+**GHL = muscles** (send, wait, move stages, notify). **Middleware = brain** (read, decide, write back). The two talk through tags and custom fields, so every AI decision stays visible and editable inside GHL.
+
+## Project map
+
+```
+src/lib/business.ts        business profile, treatments, prices (re-skin the demo here)
+src/lib/templates.ts       all automated message copy
+src/lib/scoring.ts         eligibility rules + 0–100 lead score
+src/lib/ai/                Claude brain (structured output), prompts, offline fallback, personas
+src/lib/engine/            orchestration: intake, AI turn, booking, workflows, webhooks
+src/lib/ghl/               GHL API v2 client, fields/tags contract, webhook parser
+src/components/console/    Control Room UI
+docs/                      GHL build kit (start with 01-ghl-setup.md)
+```
+
+## Docs
+
+1. [GHL sub-account setup](docs/01-ghl-setup.md)
+2. [The eight workflows](docs/02-workflows.md)
+3. [AI agent configuration](docs/03-conversation-ai.md)
+4. [Message templates](docs/04-message-templates.md)
+5. [Demo script for the client call](docs/05-demo-script.md)
+6. [Running and deploying](docs/06-run-and-deploy.md)
+
+## Scripts
+
+| Command | |
+|---|---|
+| `npm run dev` | development server |
+| `npm run build && npm start` | production server (use this for demos) |
+| `npm run ghl:setup` | create the custom fields and tags in the GHL sub-account |
+| `npm run ghl:check` | verify token, fields, tags, pipeline stages, calendar |
+| `npm run typecheck` / `npm run lint` | static checks |
