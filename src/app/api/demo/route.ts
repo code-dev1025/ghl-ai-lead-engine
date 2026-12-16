@@ -1,0 +1,35 @@
+import { launchReactivation, launchScenario, resetDemo, setTimeWarp } from "@/lib/engine";
+import { resetBrain } from "@/lib/ai/brain";
+import { bad, consoleAuthorized, json } from "@/lib/http";
+import type { ScenarioId } from "@/lib/types";
+
+const SCENARIOS: ScenarioId[] = ["ideal", "price_shopper", "not_eligible", "ghost", "no_show", "medical_review"];
+
+export async function POST(req: Request) {
+  if (!consoleAuthorized(req)) return bad("Unauthorized", 401);
+  const body = (await req.json().catch(() => ({}))) as { action?: string; scenario?: string; mode?: string };
+
+  switch (body.action) {
+    case "scenario": {
+      if (!SCENARIOS.includes(body.scenario as ScenarioId)) return bad("Unknown scenario");
+      const lead = await launchScenario(body.scenario as ScenarioId);
+      return json({ ok: true, leadId: lead.id });
+    }
+    case "reactivation": {
+      const n = await launchReactivation();
+      return json({ ok: true, sent: n });
+    }
+    case "reset":
+      resetDemo();
+      return json({ ok: true });
+    case "timewarp":
+      if (body.mode !== "auto" && body.mode !== "manual") return bad("mode must be auto or manual");
+      setTimeWarp(body.mode);
+      return json({ ok: true });
+    case "retry_ai":
+      resetBrain();
+      return json({ ok: true });
+    default:
+      return bad(`Unknown action: ${body.action}`);
+  }
+}
