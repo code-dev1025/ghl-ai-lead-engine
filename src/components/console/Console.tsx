@@ -86,6 +86,9 @@ export function Console() {
   const dormantLeft = state.leads.filter((l) => l.dormant && !l.tags.includes("reactivation-sent") && !l.optedOut).length;
   const live = state.meta.mode === "live";
   const aiFallback = state.meta.aiEngine.includes("unavailable");
+  const aiPaused = state.meta.aiEngine.includes("quota pause");
+  const aiValue = `${state.meta.aiChoice.provider}|${state.meta.aiChoice.model}`;
+  const aiGroups = [...new Set(state.meta.aiOptions.map((o) => o.group))];
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-ink text-soft">
@@ -113,9 +116,33 @@ export function Console() {
             {live ? "LIVE · GoHighLevel" : "SIMULATION"}
           </span>
           <span
-            className={clsx("flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium ring-1", aiFallback ? "bg-amber-300/10 text-amber-200 ring-amber-300/30" : "bg-violet-400/10 text-violet-300 ring-violet-400/25")}
+            className={clsx("flex items-center gap-1.5 rounded-full py-1 pl-2.5 pr-1.5 text-[11px] font-medium ring-1", aiFallback || aiPaused ? "bg-amber-300/10 text-amber-200 ring-amber-300/30" : "bg-violet-400/10 text-violet-300 ring-violet-400/25")}
+            title={state.meta.aiEngine}
           >
-            <Sparkles className="size-3" /> {state.meta.aiEngine}
+            <Sparkles className="size-3 shrink-0" />
+            <select
+              aria-label="AI model"
+              value={aiValue}
+              onChange={(e) => {
+                const [provider, ...rest] = e.target.value.split("|");
+                void run("ai", () => post("/api/demo", { action: "set_ai", provider, model: rest.join("|") }));
+              }}
+              className="cursor-pointer bg-transparent font-medium outline-none [&>optgroup]:bg-panel [&>optgroup]:text-soft"
+            >
+              {aiGroups.map((g) => (
+                <optgroup key={g} label={g}>
+                  {state.meta.aiOptions
+                    .filter((o) => o.group === g)
+                    .map((o) => (
+                      <option key={`${o.provider}|${o.model}`} value={`${o.provider}|${o.model}`} disabled={!o.available}>
+                        {o.label}
+                        {o.available ? "" : " (add key)"}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
+            {(aiFallback || aiPaused) && <span className="whitespace-nowrap">· {aiFallback ? "unavailable, rules answering" : state.meta.aiEngine.slice(state.meta.aiEngine.indexOf("quota pause"), -1)}</span>}
             {aiFallback && (
               <button onClick={() => run("retry", () => post("/api/demo", { action: "retry_ai" }))} className="ml-1 underline">
                 retry
