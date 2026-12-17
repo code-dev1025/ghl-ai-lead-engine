@@ -6,6 +6,7 @@
  */
 import { store, uid } from "../store";
 import { track } from "../background";
+import { claimJob, syncShared } from "../shared";
 import { humanDelay } from "../time";
 import type { JobKind, ScheduledJob, WorkflowId } from "../types";
 
@@ -62,6 +63,11 @@ async function execute(job: ScheduledJob) {
   g.__jobBusy ??= new Set();
   if (g.__jobBusy.has(job.id)) return;
   g.__jobBusy.add(job.id);
+  // Several server instances may be alive (Vercel): only the one that claims the step runs it.
+  if (!(await claimJob(job.id))) {
+    g.__jobBusy.delete(job.id);
+    return;
+  }
   store.removeJob(job.id);
   try {
     await g.__jobRunner?.(job);
@@ -73,6 +79,14 @@ async function execute(job: ScheduledJob) {
   }
 }
 
+/** Reload shared state first, so a step another instance already ran (or cancelled) is skipped. */
+async function runDue(jobId: string) {
+  if (g.__jobBusy?.has(jobId)) return;
+  await syncShared();
+  const job = store.state.jobs.find((j) => j.id === jobId);
+  if (job && job.dueAt <= Date.now()) await execute(job);
+}
+
 function ensureTicker() {
   if (g.__jobTicker) return;
   g.__jobTicker = setInterval(() => {
@@ -80,7 +94,7 @@ function ensureTicker() {
     const manual = store.state.settings.timeWarp === "manual";
     for (const job of [...store.state.jobs]) {
       // Persona replies (the simulated lead typing) always run; workflow waits obey time-warp mode.
-      if (job.dueAt <= now && (!manual || job.kind === "persona_reply")) void track(execute(job));
+      if (job.dueAt <= now && (!manual || job.kind === "persona_reply")) void track(runDue(job.id));
     }
   }, 400);
   g.__jobTicker.unref?.();

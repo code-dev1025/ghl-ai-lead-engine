@@ -3,6 +3,7 @@ import { TREATMENT_IDS } from "@/lib/business";
 import { createLead } from "@/lib/engine";
 import { bad, json, rateLimited } from "@/lib/http";
 import { keepAlive } from "@/lib/background";
+import { syncShared } from "@/lib/shared";
 
 const LeadForm = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(60),
@@ -20,6 +21,7 @@ const LeadForm = z.object({
 
 /** Public endpoint behind the landing-page form. */
 export async function POST(req: Request) {
+  await syncShared();
   if (rateLimited(req)) return bad("Too many submissions, please try again in a minute.", 429);
   let body: unknown;
   try {

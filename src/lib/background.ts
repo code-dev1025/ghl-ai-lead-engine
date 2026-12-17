@@ -39,6 +39,7 @@ export function keepAlive() {
   after(async () => {
     const until = Date.now() + MAX_MS;
     while (Date.now() < until && busy()) await sleep(500);
-    await sleep(800); // let the last state save finish
+    await sleep(800); // let the last state save start…
+    while (Date.now() < until && pending.size > 0) await sleep(200); // …and finish
   });
 }

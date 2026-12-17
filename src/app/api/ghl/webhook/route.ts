@@ -4,12 +4,14 @@ import { handleGhlEvent } from "@/lib/engine";
 import { parseGhlWebhook } from "@/lib/ghl/webhook";
 import { bad, json } from "@/lib/http";
 import { keepAlive, track } from "@/lib/background";
+import { syncShared } from "@/lib/shared";
 
 /**
  * Receives every GoHighLevel workflow webhook.
  * URL format: /api/ghl/webhook?event=<event>&wf=<WF#>&secret=<GHL_WEBHOOK_SECRET>
  */
 export async function POST(req: Request) {
+  await syncShared();
   const url = new URL(req.url);
   const secret = config.ghl.webhookSecret;
   if (secret && url.searchParams.get("secret") !== secret && req.headers.get("x-webhook-secret") !== secret) {

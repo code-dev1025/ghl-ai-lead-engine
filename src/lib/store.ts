@@ -33,6 +33,8 @@ class Store {
   state: DemoState;
   readonly bus = new EventEmitter();
   private saveTimer: NodeJS.Timeout | null = null;
+  /** Called after each save; the shared-storage layer (lib/shared.ts) hooks in here. */
+  onSaved?: (state: DemoState) => void;
   private emitTimer: NodeJS.Timeout | null = null;
 
   constructor() {
@@ -82,6 +84,19 @@ class Store {
     } catch (err) {
       console.error("[store] persist failed:", err);
     }
+    this.onSaved?.(this.state);
+  }
+
+  /** Swap in a newer state saved by another server instance. */
+  replaceState(next: DemoState) {
+    const base = emptyState();
+    this.state = {
+      ...base,
+      ...next,
+      settings: { ...base.settings, ...next.settings },
+      version: Math.max(next.version ?? 0, this.state.version + 1),
+    };
+    this.bus.emit("change", this.state.version);
   }
 
   reset() {

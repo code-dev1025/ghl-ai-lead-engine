@@ -6,10 +6,12 @@ import { config } from "@/lib/config";
 import { bookingView, bookOnline } from "@/lib/engine";
 import { keepAlive } from "@/lib/background";
 import { bad, json, rateLimited } from "@/lib/http";
+import { syncShared } from "@/lib/shared";
 
 /** Open times for the public booking page (+ the visitor's own booking with ?lead=<id>). */
 export async function GET(req: Request) {
   await connection();
+  await syncShared();
   const leadId = new URL(req.url).searchParams.get("lead");
   const lead = leadId ? bookingView(leadId) : null;
   return json({
@@ -46,6 +48,7 @@ const ERRORS = {
 
 /** A visitor books (or moves) a consultation. */
 export async function POST(req: Request) {
+  await syncShared();
   if (rateLimited(req, 6)) return bad("Too many attempts, please try again in a minute.", 429);
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return bad("Invalid request");

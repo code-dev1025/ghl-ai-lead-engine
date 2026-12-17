@@ -2,6 +2,7 @@ import { connection } from "next/server";
 import { publicState } from "@/lib/engine";
 import { store } from "@/lib/store";
 import { bad, consoleAuthorized, json } from "@/lib/http";
+import { syncShared } from "@/lib/shared";
 
 /**
  * Full demo state (console), or a single lead's response timer with ?lead=<id>
@@ -9,6 +10,7 @@ import { bad, consoleAuthorized, json } from "@/lib/http";
  */
 export async function GET(req: Request) {
   await connection();
+  await syncShared();
   const leadId = new URL(req.url).searchParams.get("lead");
   if (leadId) {
     const lead = store.lead(leadId);

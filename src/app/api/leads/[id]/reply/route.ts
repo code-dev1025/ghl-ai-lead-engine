@@ -2,9 +2,11 @@ import { inbound } from "@/lib/engine";
 import { store } from "@/lib/store";
 import { bad, consoleAuthorized, json } from "@/lib/http";
 import { keepAlive, track } from "@/lib/background";
+import { syncShared } from "@/lib/shared";
 
 /** Simulation: the presenter (or the client) types as the lead in the console's phone. */
 export async function POST(req: Request, ctx: RouteContext<"/api/leads/[id]/reply">) {
+  await syncShared();
   if (!consoleAuthorized(req)) return bad("Unauthorized", 401);
   const { id } = await ctx.params;
   const lead = store.lead(id);
