@@ -10,6 +10,7 @@ import {
   HandHeart,
   Kanban,
   Loader2,
+  Lock,
   PlayCircle,
   RotateCcw,
   ShieldAlert,
@@ -30,7 +31,7 @@ import { PhonePanel } from "./PhonePanel";
 import { PipelineBoard } from "./PipelineBoard";
 import { AutomationMap } from "./AutomationMap";
 import { Panel } from "./ui";
-import { post, useDemoState, useTick } from "./useDemoState";
+import { post, saveConsoleKey, useDemoState, useTick } from "./useDemoState";
 
 type Tab = "flow" | "pipeline" | "automations";
 
@@ -44,7 +45,7 @@ const SCENARIOS: { id: ScenarioId; label: string; desc: string; icon: React.Comp
 ];
 
 export function Console() {
-  const { state, connected, serverNow } = useDemoState();
+  const { state, connected, locked, serverNow } = useDemoState();
   useTick(250);
   const [tab, setTab] = useState<Tab>("flow");
   // Deep link: /console?lead=<id> (the landing page links here after a submission).
@@ -70,13 +71,14 @@ export function Console() {
     }
   }, []);
 
+  if (!state && locked) return <ConsoleSignIn wrong={locked === "wrong"} />;
+
   if (!state) {
     return (
       <div className="flex h-screen flex-col items-center justify-center gap-2 bg-ink text-dim">
         <span className="flex items-center">
           <Loader2 className="mr-2 size-5 animate-spin" /> Connecting to the lead engine…
         </span>
-        <span className="text-[12px] text-dim/70">If this console is protected, open it as /console?key=&lt;CONSOLE_KEY&gt;</span>
       </div>
     );
   }
@@ -305,6 +307,44 @@ function EmptyState() {
       <p className="mt-1 max-w-sm text-[13px] text-dim">
         Submit the <a href="/" target="_blank" className="text-gold underline">lead form</a> or launch a test scenario. The instant reply, AI qualification and every workflow step will appear here in real time.
       </p>
+    </div>
+  );
+}
+
+/** Shown when the console is protected (CONSOLE_KEY) and no valid password was given. */
+function ConsoleSignIn({ wrong }: { wrong: boolean }) {
+  const [value, setValue] = useState("");
+  return (
+    <div className="flex h-screen items-center justify-center bg-ink px-4 text-soft">
+      <form
+        className="w-full max-w-sm space-y-4 rounded-2xl border border-line bg-panel p-6"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (value.trim()) saveConsoleKey(value.trim());
+        }}
+      >
+        <div className="flex items-center gap-2.5">
+          <span className="flex size-8 items-center justify-center rounded-lg bg-gradient-to-br from-gold to-[#8c6f76]">
+            <Lock className="size-4 text-ink" />
+          </span>
+          <h1 className="text-[15px] font-semibold">Control Room password</h1>
+        </div>
+        <p className="text-[13px] text-dim">
+          {wrong ? "That password didn't work. Please try again." : "This console is protected. Enter the password to continue."}
+        </p>
+        <input
+          type="password"
+          autoFocus
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-label="Password"
+          placeholder="Password"
+          className="w-full rounded-lg border border-line bg-ink px-3 py-2 text-[14px] outline-none focus:border-gold"
+        />
+        <button type="submit" className="w-full rounded-lg bg-gold px-3 py-2 text-[14px] font-semibold text-ink hover:opacity-90">
+          Open the Control Room
+        </button>
+      </form>
     </div>
   );
 }
