@@ -2,6 +2,7 @@ import { Clock3, HeartHandshake, MessageSquareText, ShieldCheck, Sparkles, Steth
 import { BUSINESS, TREATMENTS } from "@/lib/business";
 import { LeadForm } from "@/components/landing/LeadForm";
 import { ChatWidget } from "@/components/landing/ChatWidget";
+import Link from "next/link";
 
 export default function Home() {
   return (
@@ -17,6 +18,7 @@ export default function Home() {
             <a href="#treatments" className="hover:text-espresso">Treatments</a>
             <a href="#experience" className="hover:text-espresso">The experience</a>
             <a href="#visit" className="hover:text-espresso">Visit</a>
+            <Link href="/book" className="hover:text-espresso">Book online</Link>
           </nav>
           <a href="#book" className="rounded-full bg-espresso px-5 py-2.5 text-sm font-medium text-ivory transition hover:bg-[#3a2b30]">
             Book a consultation
@@ -71,6 +73,12 @@ export default function Home() {
                 <p className="mt-1.5 text-[15px] text-mauve">Tell us what you&apos;re curious about. {BUSINESS.assistantName}, our concierge, will text you right away.</p>
               </div>
               <LeadForm />
+              <p className="mt-4 text-center text-[13px] text-mauve">
+                Prefer to choose a time yourself?{" "}
+                <Link href="/book" className="font-medium text-espresso underline decoration-champagne underline-offset-4">
+                  Book online →
+                </Link>
+              </p>
             </div>
           </div>
         </div>
@@ -126,9 +134,9 @@ export default function Home() {
               <p className="text-ivory/70">Complimentary consultations, Monday to Saturday.</p>
             </div>
           </div>
-          <a href="#book" className="rounded-full bg-champagne px-6 py-3 text-sm font-medium text-espresso transition hover:bg-[#d5ba92]">
+          <Link href="/book" className="rounded-full bg-champagne px-6 py-3 text-sm font-medium text-espresso transition hover:bg-[#d5ba92]">
             Book my consultation
-          </a>
+          </Link>
         </div>
       </section>
 

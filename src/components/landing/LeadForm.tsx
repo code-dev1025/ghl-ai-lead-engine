@@ -4,16 +4,20 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, Loader2, MessageCircle, Sparkles } from "lucide-react";
 import { BUSINESS, TREATMENTS, type TreatmentId } from "@/lib/business";
 
-type Status = { kind: "idle" } | { kind: "sending" } | { kind: "error"; message: string } | { kind: "sent"; leadId: string; firstName: string; at: number };
+type Status = { kind: "idle" } | { kind: "sending" } | { kind: "error"; message: string } | { kind: "sent"; leadId: string; firstName: string; at: number; emailed?: boolean };
 
 export function LeadForm({ compact = false }: { compact?: boolean }) {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const [mode, setMode] = useState<"simulation" | "live" | null>(null);
+  const [realEmail, setRealEmail] = useState(false);
 
   useEffect(() => {
     fetch("/api/health")
       .then((r) => r.json())
-      .then((h) => setMode(h.mode))
+      .then((h) => {
+        setMode(h.mode);
+        setRealEmail(Boolean(h.realEmail));
+      })
       .catch(() => setMode(null));
   }, []);
 
@@ -37,13 +41,13 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong");
-      setStatus({ kind: "sent", leadId: data.leadId, firstName: data.firstName, at: Date.now() });
+      setStatus({ kind: "sent", leadId: data.leadId, firstName: data.firstName, at: Date.now(), emailed: realEmail && Boolean(String(fd.get("email") ?? "").trim()) });
     } catch (err) {
       setStatus({ kind: "error", message: err instanceof Error ? err.message : "Something went wrong" });
     }
   }
 
-  if (status.kind === "sent") return <Sent firstName={status.firstName} leadId={status.leadId} since={status.at} mode={mode} onReset={() => setStatus({ kind: "idle" })} />;
+  if (status.kind === "sent") return <Sent firstName={status.firstName} leadId={status.leadId} since={status.at} mode={mode} emailed={status.emailed} onReset={() => setStatus({ kind: "idle" })} />;
 
   const field =
     "w-full rounded-xl border border-espresso/10 bg-white/80 px-4 py-3 text-[15px] text-espresso placeholder:text-mauve/60 outline-none transition focus:border-champagne focus:bg-white focus:ring-4 focus:ring-champagne/15";
@@ -99,7 +103,7 @@ export function LeadForm({ compact = false }: { compact?: boolean }) {
   );
 }
 
-function Sent({ firstName, leadId, since, mode, onReset }: { firstName: string; leadId: string; since: number; mode: "simulation" | "live" | null; onReset: () => void }) {
+function Sent({ firstName, leadId, since, mode, emailed, onReset }: { firstName: string; leadId: string; since: number; mode: "simulation" | "live" | null; emailed?: boolean; onReset: () => void }) {
   const [elapsed, setElapsed] = useState(0);
   const [responded, setResponded] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -140,11 +144,18 @@ function Sent({ firstName, leadId, since, mode, onReset }: { firstName: string; 
         <div className={`font-mono text-3xl tabular-nums ${responded ? "text-emerald-600" : "text-espresso"}`}>{(shown / 1000).toFixed(1)}s</div>
       </div>
       <p className="text-[13px] text-mauve">
-        {mode === "live" ? "Check your phone and email." : "Demo mode: the text appears in the Control Room's phone view."}
+        {mode === "live"
+          ? "Check your phone and email."
+          : emailed
+            ? "Check your email inbox. In this demo the text messages appear in the Control Room's phone view."
+            : "Demo mode: the text appears in the Control Room's phone view."}
       </p>
       <div className="flex justify-center gap-3">
         <a href={`/console?lead=${leadId}`} target="_blank" rel="noreferrer" className="rounded-xl bg-espresso px-4 py-2.5 text-sm font-medium text-ivory hover:bg-[#3a2b30]">
           Watch it in the Control Room ↗
+        </a>
+        <a href={`/book?lead=${leadId}`} className="rounded-xl border border-espresso/15 px-4 py-2.5 text-sm text-espresso hover:bg-white">
+          Pick a time now
         </a>
         <button onClick={onReset} className="rounded-xl border border-espresso/15 px-4 py-2.5 text-sm text-espresso hover:bg-white">
           Submit another

@@ -53,3 +53,33 @@ export function simSlots(now = Date.now(), count = 8, seed = ""): SlotRef[] {
   }
   return out;
 }
+
+/** Every open consultation time for the online booking page (next `days` days). */
+export function bookableSlots(now = Date.now(), days = 14): SlotRef[] {
+  const taken = new Set(
+    store.state.leads
+      .map((l) => l.appointment)
+      .filter((a) => a && a.status !== "cancelled" && a.status !== "noshow")
+      .map((a) => a!.start),
+  );
+  const times = [
+    [9, 30],
+    [10, 30],
+    [11, 30],
+    [13, 0],
+    [14, 30],
+    [15, 30],
+    [17, 0],
+  ];
+  const out: SlotRef[] = [];
+  for (let d = 0; d <= days; d++) {
+    const p = zonedParts(now + d * DAY);
+    if (!BUSINESS.hours.days.includes(p.weekday)) continue;
+    for (const [h, m] of times) {
+      const start = zonedTime(p.year, p.month, p.day, h, m);
+      if (start < now + 2 * 60 * MIN || taken.has(start)) continue;
+      out.push({ id: slotId(start), start, end: start + BUSINESS.consultLengthMin * MIN, label: fmtSlot(start) });
+    }
+  }
+  return out;
+}

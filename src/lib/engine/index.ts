@@ -16,7 +16,7 @@ import { config } from "../config";
 import { store, uid, normalizePhone } from "../store";
 import { T } from "../templates";
 import { DAY, HOUR, MIN, fmtSlot, isoWithOffset } from "../time";
-import { simSlots } from "../calendar";
+import { bookableSlots, simSlots } from "../calendar";
 import { score, qualificationStatus } from "../scoring";
 import { aiOptions, currentAi, decide, engineLabel, personaReply } from "../ai/brain";
 import { mergeFields } from "../ai/scripted";
@@ -108,7 +108,7 @@ function newLead(input: NewLeadInput, origin: Lead["origin"]): Lead {
   };
 }
 
-export async function createLead(input: NewLeadInput): Promise<Lead> {
+export async function createLead(input: NewLeadInput, opts: { skipSpeedToLead?: boolean } = {}): Promise<Lead> {
   boot();
   const origin = config.mode === "live" && !input.scenario ? "live" : "simulation";
   const lead = store.addLead(newLead(input, origin));
@@ -117,6 +117,7 @@ export async function createLead(input: NewLeadInput): Promise<Lead> {
     detail: `${lead.firstName} ${lead.lastName} · ${treatmentById(input.treatment)?.name}${lead.message ? ` · "${lead.message}"` : ""}`,
   });
 
+  if (opts.skipSpeedToLead) return lead;
   if (origin === "live") void track(liveIntake(lead));
   else void track(simSpeedToLead(lead));
   return lead;
@@ -452,7 +453,11 @@ async function simBookingConfirmations(lead: Lead) {
   const appt = lead.appointment!;
   await sleep(700);
   await sendSms(lead, T.bookedSms(lead, appt.start), { workflow: "WF4" });
-  await sendEmail(lead, T.bookedEmail(lead, appt.start), { workflow: "WF4" });
+  await sendEmail(
+    lead,
+    { ...T.bookedEmail(lead, appt.start), invite: { start: appt.start, end: appt.end, title: `Consultation at ${BUSINESS.name}`, uid: appt.id } },
+    { workflow: "WF4" },
+  );
   store.log(lead.id, "sms", "Booking confirmation sent (SMS + email + calendar invite)", { workflow: "WF4" });
   notifyStaff(lead, `📅 Booked: ${lead.firstName} ${lead.lastName} · ${fmtSlot(appt.start)}`, "WF4");
   scheduleReminder(lead, "reminder_24h");
@@ -518,6 +523,72 @@ export async function markNoShow(leadId: string) {
 }
 
 // ===========================================================================
+// Online booking page (/book)
+// ===========================================================================
+export type OnlineBookingError = "slot_taken" | "not_found" | "opted_out" | "live_mode";
+
+/** What the booking page may show about a lead: first name and their booking, nothing else. */
+export function bookingView(leadId: string) {
+  const lead = store.lead(leadId);
+  if (!lead) return null;
+  const a = lead.appointment;
+  return {
+    firstName: lead.firstName,
+    treatment: lead.fields.treatment,
+    appointment: a && ["booked", "confirmed"].includes(a.status) ? { start: a.start, end: a.end, status: a.status, label: fmtSlot(a.start) } : null,
+  };
+}
+
+/**
+ * A visitor picks a time on the booking page. With leadId it books (or moves) that lead's
+ * appointment; otherwise it creates the lead first. The same confirmations, reminders and
+ * pipeline moves run as when the AI books by text.
+ */
+export async function bookOnline(
+  start: number,
+  who: { leadId: string } | { contact: NewLeadInput },
+): Promise<{ ok: true; leadId: string; label: string } | { ok: false; error: OnlineBookingError }> {
+  boot();
+  if (config.mode === "live") return { ok: false, error: "live_mode" };
+  const slot = bookableSlots().find((s) => s.start === start);
+  if (!slot) return { ok: false, error: "slot_taken" };
+
+  let lead: Lead | undefined;
+  if ("leadId" in who) {
+    lead = store.lead(who.leadId);
+    if (!lead) return { ok: false, error: "not_found" };
+    if (lead.optedOut) return { ok: false, error: "opted_out" };
+  } else {
+    lead = await createLead({ ...who.contact, source: "Online booking page" }, { skipSpeedToLead: true });
+  }
+  const L = lead;
+  const moving = Boolean(L.appointment && ["booked", "confirmed"].includes(L.appointment.status));
+  await withLock(L.id, async () => {
+    store.log(L.id, "booking", moving ? "Lead moved their appointment on the booking page" : "Lead picked a time on the online booking page", {
+      detail: slot.label,
+      workflow: "WF4",
+    });
+    if (moving && L.appointment) store.updateLead(L.id, (l) => (l.appointment!.status = "cancelled"));
+    await bookSlot(store.lead(L.id)!, slot, "the client (online booking page)");
+    const fresh = store.lead(L.id)!;
+    if (!fresh.firstResponseAt) {
+      const at = Date.now();
+      store.updateLead(L.id, { firstResponseAt: at, speedToLeadMs: at - fresh.createdAt });
+    }
+  });
+  return { ok: true, leadId: L.id, label: slot.label };
+}
+
+/** The lead confirms from the link in their reminder email. */
+export async function confirmOnline(leadId: string): Promise<boolean> {
+  const lead = store.lead(leadId);
+  if (!lead?.appointment || !["booked", "confirmed"].includes(lead.appointment.status)) return false;
+  if (lead.appointment.status === "confirmed") return true;
+  await withLock(leadId, () => confirmAppointment(leadId));
+  return true;
+}
+
+// ===========================================================================
 // Scheduled steps (simulation)
 // ===========================================================================
 async function runJob(job: ScheduledJob) {
@@ -551,7 +622,8 @@ async function runJob(job: ScheduledJob) {
       const appt = lead.appointment;
       if (!appt || appt.id !== job.payload?.apptId || !["booked", "confirmed"].includes(appt.status)) return;
       await sendSms(lead, job.kind === "reminder_24h" ? T.reminder24h(lead, appt.start) : T.reminder2h(lead, appt.start), { workflow: "WF5" });
-      store.log(lead.id, "reminder", `${job.kind === "reminder_24h" ? "24-hour" : "2-hour"} reminder sent`, { workflow: "WF5" });
+      if (lead.email) await sendEmail(lead, job.kind === "reminder_24h" ? T.reminder24hEmail(lead, appt.start) : T.reminder2hEmail(lead, appt.start), { workflow: "WF5" });
+      store.log(lead.id, "reminder", `${job.kind === "reminder_24h" ? "24-hour" : "2-hour"} reminder sent (SMS${lead.email ? " + email" : ""})`, { workflow: "WF5" });
       scheduleReminder(lead, job.kind === "reminder_24h" ? "reminder_2h" : "appointment_outcome");
       afterOutbound(lead);
       return;

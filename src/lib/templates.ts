@@ -5,6 +5,7 @@
  */
 import { BUSINESS, treatmentLabel } from "./business";
 import { fmtDay, fmtSlot, fmtTime } from "./time";
+import { bookingLink } from "./site";
 import type { Lead } from "./types";
 
 const A = BUSINESS.assistantName;
@@ -20,7 +21,7 @@ export const T = {
     subject: `${l.firstName}, your ${BUSINESS.offer} at ${BUSINESS.shortName}`,
     body:
       `Hi ${l.firstName},\n\nThank you for reaching out about ${treatmentLabel(l.fields.treatment)}! ` +
-      `I just sent you a text so we can find a time that works for you. Prefer to pick a time yourself? Book here: ${BUSINESS.bookingUrl}\n\n` +
+      `I just sent you a text so we can find a time that works for you. Prefer to pick a time yourself? Book online here: ${bookingLink(l.id)}\n\n` +
       `What to expect at your consultation:\n• A one-on-one with a licensed provider\n• A personalized treatment plan and transparent pricing\n• Zero pressure\n\n` +
       `Talk soon,\n${A}\n${B} · ${BUSINESS.address}`,
   }),
@@ -34,7 +35,7 @@ export const T = {
     body:
       `Hi ${l.firstName},\n\nTotally understand life gets busy! Here's what most first-time clients ask us about ${treatmentLabel(l.fields.treatment)}: ` +
       `how long results last, what it costs, and whether there's downtime. We cover all of it in a free 30-minute consult.\n\n` +
-      `Grab a time: ${BUSINESS.bookingUrl}\n\n${A} · ${B}`,
+      `Grab a time: ${bookingLink(l.id)}\n\n${A} · ${B}`,
   }),
   nudge3: (l: Lead) => `${l.firstName}, we have a few consult openings this week. Want me to hold one for you? Just reply with a day that works.`,
   breakup: (l: Lead) =>
@@ -57,12 +58,26 @@ export const T = {
     body:
       `Hi ${l.firstName},\n\nYour consultation is confirmed for ${fmtSlot(start)} (${BUSINESS.consultLengthMin} min).\n\n` +
       `Location: ${BUSINESS.address}\nTips: arrive 10 minutes early, come with a clean face if possible, and bring any questions.\n\n` +
-      `Need to change it? Reply to our text or use your reschedule link.\n\nSee you soon!\n${B}`,
+      `Need to change it? Reply to our text or manage your booking here: ${bookingLink(l.id)}\n\nA calendar invite is attached so you can add it to your calendar.\n\nSee you soon!\n${B}`,
   }),
 
   // WF5 · reminders -----------------------------------------------------------
   reminder24h: (l: Lead, start: number) =>
     `Reminder: your ${BUSINESS.shortName} consultation is tomorrow at ${fmtTime(start)}. Reply C to confirm or R to reschedule.`,
+  reminder24hEmail: (l: Lead, start: number) => ({
+    subject: `Reminder: your consultation on ${fmtDay(start)} at ${fmtTime(start)}`,
+    body:
+      `Hi ${l.firstName},\n\nJust a friendly reminder that your ${BUSINESS.offer} for ${treatmentLabel(l.fields.treatment)} is coming up on ${fmtSlot(start)}.\n\n` +
+      `Please confirm you're coming, or pick a different time, here: ${bookingLink(l.id)}\n(You can also reply C to our text to confirm.)\n\n` +
+      `Location: ${BUSINESS.address}\n\nSee you soon!\n${A} · ${B}`,
+  }),
+  reminder2hEmail: (l: Lead, start: number) => ({
+    subject: `See you soon, ${l.firstName}: ${fmtSlot(start)}`,
+    body:
+      `Hi ${l.firstName},\n\nYour consultation starts soon: ${fmtSlot(start)}.\n\n` +
+      `Location: ${BUSINESS.address} (free parking behind the building).\nPlease arrive 10 minutes early.\n\n` +
+      `Running late or need to change? Let us know here: ${bookingLink(l.id)}\n\n${A} · ${B}`,
+  }),
   confirmedAck: (l: Lead, start: number) => `Perfect, you're confirmed for ${fmtSlot(start)}. See you then, ${l.firstName}! 💛`,
   reminder2h: (l: Lead, start: number) =>
     `See you soon, ${l.firstName}! Your consultation starts at ${fmtTime(start)} today. 📍 ${BUSINESS.address} (free parking behind the building).`,
@@ -72,7 +87,7 @@ export const T = {
     `Hi ${l.firstName}, we missed you today! No worries at all, life happens. Would you like to pick a new time? Just reply with a day that works and I'll set it up.`,
   noShow2: (l: Lead) => ({
     subject: `Let's find you a new time, ${l.firstName}`,
-    body: `Hi ${l.firstName},\n\nWe saved your consultation notes so you won't have to start over. Pick a new time here: ${BUSINESS.bookingUrl}\nor just reply to our text.\n\n${A} · ${B}`,
+    body: `Hi ${l.firstName},\n\nWe saved your consultation notes so you won't have to start over. Pick a new time here: ${bookingLink(l.id)}\nor just reply to our text.\n\n${A} · ${B}`,
   }),
   noShow3: (l: Lead) =>
     `Last check-in from me, ${l.firstName}: I'm holding two openings this week for rescheduled consults. Want one? Reply YES and I'll send times.`,
