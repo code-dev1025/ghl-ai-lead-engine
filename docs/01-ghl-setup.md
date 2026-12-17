@@ -4,19 +4,17 @@ This guide builds everything the demo needs inside GoHighLevel (GHL). Follow it 
 
 Estimated time: 2–3 hours for the first build.
 
-> **Before you start: the SMS reality check.** Read section 8 first. Real SMS to US phones needs A2P 10DLC registration, which you probably cannot finish from a 14-day trial in Japan. The demo is designed around this: it uses the **Live Chat widget + email** for real GHL runs, and shows SMS in the Control Room simulation.
+> **Before you start: SMS needs a registered number.** Read section 1.8 first. Real SMS to US phones needs an A2P 10DLC-registered number (or a verified toll-free number). If the sub-account doesn't have one yet, everything else still works: real GHL runs use the **Live Chat widget + email**, and the Control Room simulation shows the SMS side.
 
 ---
 
 ## 1.1 Account and sub-account
 
-1. Start the GHL trial (agency account). The trial includes sub-accounts.
+1. Sign in to your GHL agency account.
 2. Agency view → **Sub-Accounts** → **+ Create Sub-Account** → "Blank". Name it **Solenne Aesthetics (Demo)**.
    - Time zone: **America/Phoenix** (Arizona: no daylight saving, which keeps reminder times simple).
    - Address: `7014 E Camelback Rd, Suite 210, Scottsdale, AZ 85251` (fictional).
 3. Switch into the sub-account. Everything below happens inside it.
-
-> **Better option if the client agrees:** ask the client to create a sub-account in **their** agency and add you as a user. You then build in an account that already has billing, an A2P-registered number, and stays after your trial ends. It also makes the hand-over a non-event.
 
 ## 1.2 Private Integration token (API access)
 
@@ -121,17 +119,16 @@ Copy the calendar ID (from the calendar's URL or **Share** link) into `GHL_CALEN
 
 **Settings → Email Services**: the default LeadConnector email works for the demo (it sends from a shared domain). Set the "From name" to *Sophie at Solenne*. New accounts have a sending ramp-up, which is fine at demo volume.
 
-## 1.8 SMS: what works on a trial
+## 1.8 SMS: sending real texts
 
-| Option | Works from a 14-day trial in Japan? | Notes |
+| Option | Ready to send? | Notes |
 |---|---|---|
-| US local number + A2P 10DLC | **Unlikely** | Brand + campaign review takes days. Sole-proprietor verification needs a **US/Canada mobile** for the OTP. Unregistered US traffic is blocked. |
-| US toll-free + verification | No | Verification takes up to 4–6 weeks. |
-| Japanese number | No | Japanese numbers are voice-only (no SMS). |
-| Client's existing GHL account | **Yes** | If the client already has an A2P-verified number, build in a sub-account of their agency. |
-| Live Chat widget + email | **Yes** | What this demo uses for real GHL runs. The same workflows also listen for SMS. |
+| A2P-registered number already in your agency | **Right away** | Assign it to this sub-account (LC Phone). The fastest route. |
+| New US local number + A2P 10DLC | After review | Brand + campaign review takes days. Sole-proprietor verification needs a US/Canada mobile for the OTP. Unregistered US traffic is blocked by carriers. |
+| US toll-free + verification | After review | Verification can take several weeks. |
+| Live Chat widget + email | **Right away** | Works with no phone number. The same workflows also listen for SMS. |
 
-**How to present this to the client:** SMS is fully built (WF1–WF8 send SMS, and the Control Room simulation shows it). In production, the client's A2P-registered number turns it on with no changes. For the live run, the same AI and workflows run on the chat widget and email.
+SMS is fully built: WF1–WF8 send SMS, and the Control Room simulation shows it. Once a registered number is on the sub-account, real texts go out with no code changes.
 
 ## 1.9 Conversation AI (only for `AI_REPLY_MODE=native`)
 
@@ -147,7 +144,7 @@ Build WF1–WF8 from [02-workflows.md](02-workflows.md). **Publish** each one.
 npm run ghl:check
 ```
 
-Fix anything marked ✗. Then run one end-to-end test with your own email (see [05-demo-script.md](05-demo-script.md)).
+Fix anything marked ✗. Then run one end-to-end test with your own email and phone: submit the landing-page form and follow the lead in the Control Room.
 
 ## 1.12 Snapshot (hand-over)
 

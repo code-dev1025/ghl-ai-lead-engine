@@ -1,6 +1,6 @@
 /** The public address of this app, for links inside emails and texts. */
 export function siteUrl(): string {
-  const explicit = process.env.PUBLIC_SITE_URL?.trim();
+  const explicit = process.env.PUBLIC_URL?.trim();
   if (explicit) return explicit.replace(/\/+$/, "");
   const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim();
   if (vercel) return `https://${vercel}`;

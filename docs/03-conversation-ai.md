@@ -11,7 +11,7 @@ The system supports two ways of running the AI conversation. Both use the same G
 | Extra GHL cost | none | Conversation AI usage (pay-per-use, or the $97/mo Unlimited AI plan) |
 | Best for | Full control, deterministic safety rules, any LLM | Clients who want everything visibly inside GHL |
 
-**Recommendation for the demo: `custom`.** It is free to run and fully controllable. The safety rules (pregnancy, under-18, medical flags) are enforced in code, not left to a prompt. Mention that `native` is a one-line switch if the client prefers GHL's own bot.
+**Recommended: `custom`.** It adds no GHL cost and is fully controllable. The safety rules (pregnancy, under-18, medical flags) are enforced in code, not left to a prompt. `native` is a one-line switch (`AI_REPLY_MODE=native`) if you prefer GHL's own bot.
 
 ---
 

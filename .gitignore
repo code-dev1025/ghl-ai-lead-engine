@@ -45,3 +45,7 @@ next-env.d.ts
 
 # demo state (may contain real lead data in live mode)
 /.data/
+
+# AI coding-assistant instructions that next dev generates
+AGENTS.md
+CLAUDE.md
