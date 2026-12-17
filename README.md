@@ -16,7 +16,7 @@ An end-to-end, AI-powered lead management system for a med spa ("Solenne Aesthet
 | `/` | Landing page with the lead form (and the GHL chat widget in live mode) |
 | `/console` | **Control Room:** live leads, speed-to-lead timer, AI qualification, phone/email view, automation timeline, pipeline board, workflow map, KPIs, test-scenario launcher |
 | `/api/ghl/webhook` | Receives every GHL workflow webhook |
-| AI middleware | Claude (`claude-opus-5-5`) qualification + booking, with a deterministic fallback engine |
+| AI middleware | Gemini (free tier) or Claude for qualification + booking, picked from a menu in the console, with a deterministic fallback engine and safety rules |
 | `docs/` | Step-by-step GHL build kit: setup, 8 workflows, AI config, message templates, demo script, deployment |
 | `scripts/` | `ghl:setup` creates the custom fields and tags; `ghl:check` verifies the sub-account |
 
@@ -29,7 +29,7 @@ npm run dev
 
 Open http://localhost:3000/console → **Launch a test lead** → *Ideal client*. The full lifecycle (instant reply → qualification → booking → reminders → showed → won) plays out in about 90 seconds.
 
-To use Claude for the conversations: `ant auth login` (or set `ANTHROPIC_API_KEY` in `.env.local`). Without it, the built-in rules engine runs the same playbook.
+To use AI for the conversations, put a key in `.env.local` (see `.env.example`): `GEMINI_API_KEY` (free, from aistudio.google.com/apikey) or `ANTHROPIC_API_KEY` (Claude, paid). Then pick the model from the AI menu in the console's top bar. Without a key, the built-in rules engine runs the same playbook.
 
 ## Two modes
 
@@ -59,7 +59,7 @@ Lead sources ──► GoHighLevel ──(WF2 webhook on every reply)──► A
 src/lib/business.ts        business profile, treatments, prices (re-skin the demo here)
 src/lib/templates.ts       all automated message copy
 src/lib/scoring.ts         eligibility rules + 0–100 lead score
-src/lib/ai/                Claude brain (structured output), prompts, offline fallback, personas
+src/lib/ai/                AI brain (Claude or any OpenAI-compatible API such as Gemini), prompts, rate limiter, offline fallback, personas
 src/lib/engine/            orchestration: intake, AI turn, booking, workflows, webhooks
 src/lib/ghl/               GHL API v2 client, fields/tags contract, webhook parser
 src/components/console/    Control Room UI

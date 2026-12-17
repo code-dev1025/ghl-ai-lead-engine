@@ -4,7 +4,7 @@ The system supports two ways of running the AI conversation. Both use the same G
 
 | | `AI_REPLY_MODE=custom` (default) | `AI_REPLY_MODE=native` |
 |---|---|---|
-| Who writes the replies | This middleware (Claude) | GHL **Conversation AI** bot |
+| Who writes the replies | This middleware (Gemini or Claude) | GHL **Conversation AI** bot |
 | Who books | Middleware → GHL Calendar API | Conversation AI *Appointment Booking* goal |
 | Lead scoring, eligibility rules, custom fields, `ai-*` tags | Middleware | Middleware (still runs through WF2) |
 | Confirm by "C", human handoff | Middleware | Middleware |
@@ -20,11 +20,15 @@ The system supports two ways of running the AI conversation. Both use the same G
 Each reply runs one AI turn:
 
 1. **Context.** The lead's known facts, the eligibility checklist, *still need to learn* (the qualifying questions in order), live calendar slots, and the full transcript.
-2. **One structured Claude call** (`claude-opus-5-5`, low effort for SMS-speed answers). It returns typed JSON: `reply`, `intent`, `action` (`offer_slots` / `book_slot` / `confirm_appointment` / `handoff` / `mark_not_eligible` / `opt_out` / …), `extracted` facts, `summary`, `nextBestAction`.
+2. **One structured AI call** (the model picked in the console: Gemini on the free tier, or Claude). It returns typed JSON: `reply`, `intent`, `action` (`offer_slots` / `book_slot` / `confirm_appointment` / `handoff` / `mark_not_eligible` / `opt_out` / …), `extracted` facts, `summary`, `nextBestAction`.
 3. **Code applies the rules.** It merges the facts, computes the 0–100 score from a transparent formula, and decides eligibility. If a hard rule fails, it overrides the model's chosen action. Bookings go only through the calendar API, re-checked for availability.
 4. **Write-back.** Custom fields and tags are saved to GHL, the reply goes out on the lead's channel, and the console updates live.
 
-**Fallback.** If Claude is unreachable (no key, outage), the same playbook runs as a deterministic rules engine, so the conversation never stops. The console shows which engine answered each turn.
+**Fallback.** If the AI is unreachable (no key, outage, free quota used up), the same playbook runs as a deterministic rules engine, so the conversation never stops. The console shows which engine answered each turn.
+
+**Safety net (Gemini and other OpenAI-compatible models).** The rules engine also reads every message. If it spots an opt-out, a request for a person, a medical question, pregnancy/nursing or an under-18 lead that the AI's answer didn't act on, its safe response wins and the activity log says "safety rule applied".
+
+**Free-tier limits.** Gemini's free tier allows only a few requests per minute and per day. The app stays under `LLM_RPM` (default 5), answers the real lead before simulated personas, and pauses the AI (rules answer meanwhile) when Google reports the quota is used up. The badge shows "quota pause until …".
 
 **Scoring formula** (`src/lib/scoring.ts`):
 

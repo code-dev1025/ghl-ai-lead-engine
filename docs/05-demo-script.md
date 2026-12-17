@@ -20,7 +20,7 @@
 ## Pre-flight (do this the day before and again 15 minutes before)
 
 - [ ] `npm run build && npm start` (production build, no dev overlay). For live mode: the public URL is up and `npm run ghl:check` is all ✓.
-- [ ] Console AI badge shows **Claude · claude-opus-5-5** (not *Scripted*). Send one test message to warm it up.
+- [ ] Console AI menu shows the model you want (e.g. **Gemini Flash-Lite · free · recommended**), with no "unavailable" or "quota pause" note. Send one test message to warm it up. On the free tier, don't rehearse right before the call: keep the daily quota for the demo.
 - [ ] GHL: all 8 workflows **Published**. Your test contact deleted (or *Allow re-entry* ON).
 - [ ] **Reset** the console. Time-warp **Auto**. **Follow newest lead** ✓.
 - [ ] Browser tabs, in order: ① landing page `/`, ② console `/console`, ③ GHL (Contacts, Opportunities, Calendar), ④ your email inbox.
