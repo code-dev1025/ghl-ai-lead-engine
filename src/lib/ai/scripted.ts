@@ -44,7 +44,7 @@ function detectTimeline(t: string): Extracted["timeline"] {
   return null;
 }
 
-const MEDICAL = /blood thinner|warfarin|eliquis|accutane|isotretinoin|autoimmune|lupus|allerg|medication|diabet|cancer|chemo|keloid|cold sore|herpes|myasthenia|infection|antibiotic/i;
+export const MEDICAL = /blood thinner|warfarin|eliquis|accutane|isotretinoin|autoimmune|lupus|allerg|medication|diabet|cancer|chemo|keloid|cold sore|herpes|myasthenia|infection|antibiotic/i;
 const LOCAL = /scottsdale|phoenix|tempe|mesa|chandler|gilbert|paradise valley|glendale|peoria|nearby|close by|in town|local|down the street/i;
 
 function pickSlot(text: string, offered: Slot[]): Slot | null {

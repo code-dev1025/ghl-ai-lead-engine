@@ -65,3 +65,22 @@ export function renderTranscript(transcript: Message[]): string {
     })
     .join("\n");
 }
+
+/** User turn for the concierge (every AI provider gets the same text). */
+export function decidePrompt(input: BrainInput): string {
+  return `${renderLeadState(input)}
+
+SMS TRANSCRIPT (oldest first):
+${renderTranscript(input.transcript) || "(no messages yet)"}
+
+Decide the next text to ${input.lead.firstName} and report what you learned.`;
+}
+
+/** User turn for a simulated lead persona: the transcript seen from the lead's side. */
+export function personaPrompt(input: BrainInput): string {
+  const transcript = renderTranscript(input.transcript)
+    .replaceAll("LEAD:", "YOU:")
+    .replaceAll("SOPHIE:", "MED SPA:")
+    .replaceAll("AUTOMATION:", "MED SPA:");
+  return `Conversation so far (oldest first):\n${transcript}\n\nWrite your next text.`;
+}

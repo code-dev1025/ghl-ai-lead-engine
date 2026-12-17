@@ -220,8 +220,24 @@ export interface Lead {
   origin: "simulation" | "live";
 }
 
+export type AiProvider = "claude" | "compat" | "scripted";
+
+/** Which AI writes the replies, as picked in the console (falls back to the env defaults). */
+export interface AiChoice {
+  provider: AiProvider;
+  model: string;
+}
+
+export interface AiOption extends AiChoice {
+  label: string;
+  group: string;
+  /** false when the key for this provider isn't configured. */
+  available: boolean;
+}
+
 export interface DemoSettings {
   timeWarp: "auto" | "manual";
+  ai?: AiChoice;
 }
 
 export interface DemoState {
@@ -239,6 +255,8 @@ export interface PublicState extends DemoState {
   meta: {
     mode: "simulation" | "live";
     aiEngine: string;
+    aiChoice: AiChoice;
+    aiOptions: AiOption[];
     aiReplyMode: "custom" | "native";
     business: string;
     serverTime: number;

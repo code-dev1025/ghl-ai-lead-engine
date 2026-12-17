@@ -17,7 +17,7 @@ import { T } from "../templates";
 import { DAY, HOUR, MIN, fmtSlot, isoWithOffset } from "../time";
 import { simSlots } from "../calendar";
 import { score, qualificationStatus } from "../scoring";
-import { decide, engineLabel, personaReply } from "../ai/brain";
+import { aiOptions, currentAi, decide, engineLabel, personaReply } from "../ai/brain";
 import { mergeFields } from "../ai/scripted";
 import type { BrainContext } from "../ai/context";
 import { ghl } from "../ghl/client";
@@ -250,7 +250,7 @@ async function aiTurn(leadId: string) {
   store.updateLead(leadId, { thinking: false });
   const d = res.decision;
   store.log(leadId, "ai", `AI read the reply · intent: ${d.intent.replace(/_/g, " ")}`, {
-    detail: `${res.engine === "claude" ? engineLabel() : "Scripted rules"} · ${res.ms} ms${res.fallbackReason ? ` · fell back: ${res.fallbackReason}` : ""}\n${d.summary}`,
+    detail: `${res.engine} · ${res.ms} ms${res.fallbackReason ? ` · fell back: ${res.fallbackReason}` : ""}${res.safetyOverride ? ` · safety rule applied: ${res.safetyOverride}` : ""}\n${d.summary}`,
     workflow: "WF2",
   });
 
@@ -970,6 +970,8 @@ export function publicState(): PublicState {
     meta: {
       mode: config.mode,
       aiEngine: engineLabel(),
+      aiChoice: currentAi(),
+      aiOptions: aiOptions(),
       aiReplyMode: config.aiReplyMode,
       business: BUSINESS.name,
       serverTime: Date.now(),

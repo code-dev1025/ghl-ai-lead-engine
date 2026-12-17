@@ -1,9 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { config } from "../config";
 import { CONCIERGE_SYSTEM, personaSystem } from "./prompts";
 import { Decision, PersonaReply } from "./schema";
-import { renderLeadState, renderTranscript, type BrainInput } from "./context";
+import { decidePrompt, personaPrompt, type BrainInput } from "./context";
+import { AiUnavailableError } from "./errors";
 import type { ScenarioId } from "../types";
 
 let client: Anthropic | null = null;
@@ -14,12 +14,10 @@ function getClient(): Anthropic {
   return client;
 }
 
-export class ClaudeUnavailableError extends Error {}
-
 /** Messages API call with structured output. Refusals fall back server-side to Anthropic's default fallback model. */
-async function structured<T>(system: string, user: string, format: Parameters<typeof betaZodOutputFormat>[0]) {
+async function structured<T>(model: string, system: string, user: string, format: Parameters<typeof betaZodOutputFormat>[0]) {
   const res = await getClient().beta.messages.parse({
-    model: config.anthropicModel,
+    model,
     max_tokens: 8000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
@@ -34,28 +32,17 @@ async function structured<T>(system: string, user: string, format: Parameters<ty
   return res.parsed_output as T;
 }
 
-export async function claudeDecide(input: BrainInput): Promise<Decision> {
-  const user = `${renderLeadState(input)}
-
-SMS TRANSCRIPT (oldest first):
-${renderTranscript(input.transcript) || "(no messages yet)"}
-
-Decide the next text to ${input.lead.firstName} and report what you learned.`;
+export async function claudeDecide(input: BrainInput, model: string): Promise<Decision> {
   try {
-    return await structured<Decision>(CONCIERGE_SYSTEM, user, Decision);
+    return await structured<Decision>(model, CONCIERGE_SYSTEM, decidePrompt(input), Decision);
   } catch (err) {
     throw wrap(err);
   }
 }
 
-export async function claudePersona(scenario: ScenarioId, input: BrainInput, treatment: string): Promise<string> {
-  const transcript = renderTranscript(input.transcript)
-    .replaceAll("LEAD:", "YOU:")
-    .replaceAll("SOPHIE:", "MED SPA:")
-    .replaceAll("AUTOMATION:", "MED SPA:");
-  const user = `Conversation so far (oldest first):\n${transcript}\n\nWrite your next text.`;
+export async function claudePersona(scenario: ScenarioId, input: BrainInput, treatment: string, model: string): Promise<string> {
   try {
-    const out = await structured<PersonaReply>(personaSystem(scenario, input.lead.firstName, treatment), user, PersonaReply);
+    const out = await structured<PersonaReply>(model, personaSystem(scenario, input.lead.firstName, treatment), personaPrompt(input), PersonaReply);
     return out.reply.trim();
   } catch (err) {
     throw wrap(err);
@@ -64,10 +51,10 @@ export async function claudePersona(scenario: ScenarioId, input: BrainInput, tre
 
 function wrap(err: unknown): Error {
   if (err instanceof Anthropic.CredentialsError) {
-    return new ClaudeUnavailableError("No Claude credentials found (set ANTHROPIC_API_KEY or run `ant auth login`)");
+    return new AiUnavailableError("No Claude credentials found (set ANTHROPIC_API_KEY or run `ant auth login`)");
   }
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
-    return new ClaudeUnavailableError("Claude credentials are invalid");
+    return new AiUnavailableError("Claude credentials are invalid");
   }
   if (err instanceof Anthropic.APIError) return new Error(`Claude API ${err.status}: ${err.message}`);
   return err instanceof Error ? err : new Error(String(err));
