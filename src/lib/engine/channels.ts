@@ -7,6 +7,8 @@ import { config } from "../config";
 import { BUSINESS } from "../business";
 import { store } from "../store";
 import { ghl } from "../ghl/client";
+import { deliverEmail, wantsRealEmail, type CalendarInvite } from "../email";
+import { track } from "../background";
 import { channelOf, type Lead, type Sender, type WorkflowId } from "../types";
 
 interface SendOpts {
@@ -46,7 +48,7 @@ export async function sendSms(lead: Lead, body: string, opts: SendOpts = {}) {
   store.addMessage({ leadId: lead.id, direction: "out", channel, sender, body, workflow: opts.workflow, ghlMessageId });
 }
 
-export async function sendEmail(lead: Lead, mail: { subject: string; body: string }, opts: SendOpts = {}) {
+export async function sendEmail(lead: Lead, mail: { subject: string; body: string; invite?: CalendarInvite }, opts: SendOpts = {}) {
   if (lead.optedOut) return;
   if (config.mode === "live" && lead.origin === "live" && opts.liveSend !== false && lead.ghlContactId) {
     try {
@@ -65,6 +67,16 @@ export async function sendEmail(lead: Lead, mail: { subject: string; body: strin
     body: mail.body,
     workflow: opts.workflow,
   });
+  // Demo: a real person who used the form also gets the email in their real inbox.
+  if (config.mode !== "live" && wantsRealEmail(lead)) {
+    void track(
+      deliverEmail(lead, mail).then((r) =>
+        r.ok
+          ? store.log(lead.id, "email", `Real email sent: "${mail.subject}"`, { detail: r.note, workflow: opts.workflow })
+          : store.log(lead.id, "warning", "Real email could not be sent", { detail: r.note, workflow: opts.workflow }),
+      ),
+    );
+  }
 }
 
 /** Internal staff notification (GHL "Internal Notification" action in live mode). */
