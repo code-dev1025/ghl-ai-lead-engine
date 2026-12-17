@@ -1,12 +1,14 @@
 import { launchReactivation, launchScenario, resetDemo, setTimeWarp } from "@/lib/engine";
 import { resetBrain, setAi } from "@/lib/ai/brain";
 import { bad, consoleAuthorized, json } from "@/lib/http";
+import { keepAlive } from "@/lib/background";
 import type { AiProvider, ScenarioId } from "@/lib/types";
 
 const SCENARIOS: ScenarioId[] = ["ideal", "price_shopper", "not_eligible", "ghost", "no_show", "medical_review"];
 
 export async function POST(req: Request) {
   if (!consoleAuthorized(req)) return bad("Unauthorized", 401);
+  keepAlive();
   const body = (await req.json().catch(() => ({}))) as { action?: string; scenario?: string; mode?: string; provider?: string; model?: string };
 
   switch (body.action) {

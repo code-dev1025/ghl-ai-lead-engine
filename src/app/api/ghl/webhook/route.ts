@@ -3,6 +3,7 @@ import { config } from "@/lib/config";
 import { handleGhlEvent } from "@/lib/engine";
 import { parseGhlWebhook } from "@/lib/ghl/webhook";
 import { bad, json } from "@/lib/http";
+import { keepAlive, track } from "@/lib/background";
 
 /**
  * Receives every GoHighLevel workflow webhook.
@@ -29,7 +30,8 @@ export async function POST(req: Request) {
   if (!event.contactId) return bad("Payload has no contact id. Add Custom Data contact_id = {{contact.id}} to the webhook action.", 422);
 
   // Acknowledge fast; GHL doesn't need to wait for the AI turn.
-  void handleGhlEvent(event).catch((err) => console.error("[ghl webhook] handler failed", err));
+  keepAlive();
+  void track(handleGhlEvent(event)).catch((err) => console.error("[ghl webhook] handler failed", err));
   return json({ ok: true, event: event.event });
 }
 

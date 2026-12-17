@@ -10,6 +10,7 @@
  * In SIMULATION mode the engine also emulates the eight GHL workflows in-process, so the
  * whole lifecycle can be demonstrated with no external services.
  */
+import { track } from "../background";
 import { BUSINESS, treatmentById, type TreatmentId } from "../business";
 import { config } from "../config";
 import { store, uid, normalizePhone } from "../store";
@@ -50,7 +51,8 @@ const g = globalThis as unknown as { __leadLocks?: Map<string, Promise<unknown>>
 const locks = (g.__leadLocks ??= new Map());
 function withLock<T>(leadId: string, fn: () => Promise<T>): Promise<T> {
   const prev = locks.get(leadId) ?? Promise.resolve();
-  const next = prev.catch(() => {}).then(fn);
+  const next: Promise<T> = prev.catch(() => {}).then(fn);
+  track(next);
   locks.set(leadId, next);
   void next.finally(() => {
     if (locks.get(leadId) === next) locks.delete(leadId);
@@ -115,8 +117,8 @@ export async function createLead(input: NewLeadInput): Promise<Lead> {
     detail: `${lead.firstName} ${lead.lastName} · ${treatmentById(input.treatment)?.name}${lead.message ? ` · "${lead.message}"` : ""}`,
   });
 
-  if (origin === "live") void liveIntake(lead);
-  else void simSpeedToLead(lead);
+  if (origin === "live") void track(liveIntake(lead));
+  else void track(simSpeedToLead(lead));
   return lead;
 }
 
@@ -275,7 +277,7 @@ async function aiTurn(leadId: string) {
     reply = T.handoff(lead);
   }
 
-  void pushToGhl(lead);
+  void track(pushToGhl(lead));
 
   if (isLive(lead) && config.aiReplyMode === "native") {
     // GHL Conversation AI writes the replies and books; the middleware scores, routes,
@@ -849,7 +851,7 @@ export async function handleGhlEvent(e: GhlEvent): Promise<{ ok: boolean; leadId
       // Generic step report from any workflow (reminders, nudges, reactivation, reviews).
       store.log(L.id, kindFor(e.event), e.title ?? prettyEvent(e.event), { workflow: wf });
   }
-  void syncLead(L.id);
+  void track(syncLead(L.id));
   return { ok: true, leadId: L.id };
 }
 

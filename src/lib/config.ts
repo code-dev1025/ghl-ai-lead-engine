@@ -115,9 +115,12 @@ export const config = {
     },
   },
 
-  /** Persist demo state to disk so a server restart mid-demo keeps the board. */
+  /**
+   * Persist demo state to disk so a server restart mid-demo keeps the board.
+   * On Vercel only /tmp is writable (and it lasts as long as the server instance).
+   */
   get dataFile(): string {
-    return env("DATA_FILE") ?? ".data/state.json";
+    return env("DATA_FILE") ?? (env("VERCEL") ? "/tmp/lead-engine/state.json" : ".data/state.json");
   },
 
   /** Protects the console's mutating endpoints when deployed publicly (optional). */

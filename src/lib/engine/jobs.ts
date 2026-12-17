@@ -5,6 +5,7 @@
  * runs until the presenter clicks "Run now".
  */
 import { store, uid } from "../store";
+import { track } from "../background";
 import { humanDelay } from "../time";
 import type { JobKind, ScheduledJob, WorkflowId } from "../types";
 
@@ -79,7 +80,7 @@ function ensureTicker() {
     const manual = store.state.settings.timeWarp === "manual";
     for (const job of [...store.state.jobs]) {
       // Persona replies (the simulated lead typing) always run; workflow waits obey time-warp mode.
-      if (job.dueAt <= now && (!manual || job.kind === "persona_reply")) void execute(job);
+      if (job.dueAt <= now && (!manual || job.kind === "persona_reply")) void track(execute(job));
     }
   }, 400);
   g.__jobTicker.unref?.();

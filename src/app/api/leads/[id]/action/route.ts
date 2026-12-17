@@ -1,6 +1,7 @@
 import { confirmAppointment, launchReactivation, markNoShow, markShowed, setAiPaused, staffReply, syncLead } from "@/lib/engine";
 import { store } from "@/lib/store";
 import { bad, consoleAuthorized, json } from "@/lib/http";
+import { keepAlive } from "@/lib/background";
 
 type Body = { action?: string; text?: string };
 
@@ -9,6 +10,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/leads/[id]/acti
   const { id } = await ctx.params;
   if (!store.lead(id)) return bad("Lead not found", 404);
   const { action, text } = (await req.json().catch(() => ({}))) as Body;
+  keepAlive();
 
   switch (action) {
     case "showed":

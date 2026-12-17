@@ -1,6 +1,7 @@
 import { inbound } from "@/lib/engine";
 import { store } from "@/lib/store";
 import { bad, consoleAuthorized, json } from "@/lib/http";
+import { keepAlive, track } from "@/lib/background";
 
 /** Simulation: the presenter (or the client) types as the lead in the console's phone. */
 export async function POST(req: Request, ctx: RouteContext<"/api/leads/[id]/reply">) {
@@ -12,6 +13,7 @@ export async function POST(req: Request, ctx: RouteContext<"/api/leads/[id]/repl
   const { text } = (await req.json().catch(() => ({}))) as { text?: string };
   if (!text?.trim()) return bad("Empty message");
   // Don't hold the request open for the AI turn; the console updates over SSE.
-  void inbound(id, text.slice(0, 600));
+  void track(inbound(id, text.slice(0, 600)));
+  keepAlive();
   return json({ ok: true });
 }

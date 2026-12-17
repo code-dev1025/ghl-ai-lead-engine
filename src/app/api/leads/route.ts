@@ -2,6 +2,7 @@ import { z } from "zod/v4";
 import { TREATMENT_IDS } from "@/lib/business";
 import { createLead } from "@/lib/engine";
 import { bad, json, rateLimited } from "@/lib/http";
+import { keepAlive } from "@/lib/background";
 
 const LeadForm = z.object({
   firstName: z.string().trim().min(1, "First name is required").max(60),
@@ -38,5 +39,6 @@ export async function POST(req: Request) {
     message: f.message,
     source: f.source ?? "Website form",
   });
+  keepAlive();
   return json({ ok: true, leadId: lead.id, firstName: lead.firstName });
 }
